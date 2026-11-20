@@ -1,5 +1,10 @@
 package taskmodels
 
+type TasksResponse struct {
+	Tasks    []TaskGetResponse `json:"tasks"`
+	LastPage bool              `json:"last_page"`
+}
+
 type TaskGetResponse struct {
 	ID                  string        `json:"id,omitempty"`
 	CustomID            string        `json:"custom_id,omitempty"`

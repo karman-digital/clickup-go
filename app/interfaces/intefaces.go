@@ -33,6 +33,7 @@ type Workspaces interface {
 }
 
 type Tasks interface {
+	GetListTasks(context.Context, string, int) (taskmodels.TasksResponse, error)
 	GetTask(taskID string, opts ...taskmodels.GetTaskOptions) (taskmodels.TaskGetResponse, error)
 	CreateTask(listId string, task taskmodels.TaskPostBody) (taskmodels.TaskGetResponse, error)
 }
