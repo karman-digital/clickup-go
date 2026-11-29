@@ -27,6 +27,15 @@ func decodeDirectTask(status int, body io.Reader, taskID string) (taskmodels.Tas
 	if status == http.StatusNotFound {
 		return taskmodels.TaskGetResponse{}, shared.ErrResourceNotFound
 	}
+	if status == http.StatusUnauthorized {
+		var rejection struct {
+			Code string `json:"ECODE"`
+		}
+		// ClickUp reports an unknown or out-of-scope task as a team access error.
+		if json.NewDecoder(io.LimitReader(body, 4096)).Decode(&rejection) == nil && rejection.Code == "OAUTH_027" {
+			return taskmodels.TaskGetResponse{}, shared.ErrResourceNotFound
+		}
+	}
 	if status != http.StatusOK {
 		return taskmodels.TaskGetResponse{}, fmt.Errorf("ClickUp task returned HTTP %d", status)
 	}
