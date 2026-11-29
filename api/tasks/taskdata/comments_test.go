@@ -1,0 +1,68 @@
+package taskdata
+
+import (
+	"errors"
+	"net/http"
+	"net/url"
+	"strings"
+	"testing"
+
+	tasks "github.com/karman-digital/clickup/models/tasks"
+)
+
+func TestTaskCommentsPairCursorAndProtectPath(t *testing.T) {
+	path, err := taskCommentsPath("1242pwmb8ht", tasks.CommentCursor{Date: "1785506626880", ID: "458"})
+	u, parseErr := url.Parse(path)
+	if err != nil || parseErr != nil || u.Path != "/task/1242pwmb8ht/comment" ||
+		u.Query().Get("start") != "1785506626880" || u.Query().Get("start_id") != "458" {
+		t.Fatalf("path=%q err=%v parseErr=%v", path, err, parseErr)
+	}
+	for _, cursor := range []tasks.CommentCursor{{Date: "1"}, {ID: "458"}, {ID: "458", Date: "-1"}} {
+		if _, err := taskCommentsPath("task", cursor); err == nil {
+			t.Fatalf("accepted invalid cursor %+v", cursor)
+		}
+	}
+	if _, err := taskCommentsPath("../task", tasks.CommentCursor{}); err == nil {
+		t.Fatal("accepted invalid task path")
+	}
+}
+
+func TestDecodeCommentsDistinguishesEmptyAndIncomplete(t *testing.T) {
+	empty, err := decodeComments(200, strings.NewReader(`{"comments":[]}`))
+	if err != nil || empty == nil || len(empty) != 0 {
+		t.Fatalf("empty=%v err=%v", empty, err)
+	}
+	body := `{"comments":[{"id":"458","date":"1785506626880","comment_text":"literal <img>","user":{"username":"Reviewer","email":"source@example.com"},"reply_count":2}]}`
+	rows, err := decodeComments(200, strings.NewReader(body))
+	if err != nil || len(rows) != 1 || rows[0].ID != "458" || rows[0].Date != "1785506626880" ||
+		rows[0].Text == nil || *rows[0].Text != "literal <img>" || rows[0].User.Username != "Reviewer" ||
+		rows[0].ReplyCount == nil || *rows[0].ReplyCount != 2 {
+		t.Fatalf("rows=%+v err=%v", rows, err)
+	}
+	for _, body := range []string{`{}`, `{"comments":null}`, `{"comments":[]}{broken}`, `{"comments":[{"date":5}]}`} {
+		if _, err := decodeComments(200, strings.NewReader(body)); err == nil {
+			t.Fatalf("accepted incomplete response %s", body)
+		}
+	}
+	_, err = decodeComments(429, strings.NewReader("private payload"))
+	if err == nil || !strings.Contains(err.Error(), "429") || strings.Contains(err.Error(), "private") {
+		t.Fatalf("err=%v", err)
+	}
+}
+
+func TestDecodeCreatedCommentRequiresConfirmedIdentity(t *testing.T) {
+	id, err := decodeCreatedComment(200, strings.NewReader(`{"id":"458","hist_id":"123","date":1785506626880}`))
+	if err != nil || id != "458" {
+		t.Fatalf("id=%q err=%v", id, err)
+	}
+	for _, status := range []int{http.StatusOK, http.StatusRequestTimeout, http.StatusBadGateway, http.StatusTemporaryRedirect} {
+		_, err := decodeCreatedComment(status, strings.NewReader(`{"private":"payload"}`))
+		if !errors.Is(err, tasks.ErrCommentOutcomeUnknown) {
+			t.Fatalf("status=%d err=%v", status, err)
+		}
+	}
+	_, err = decodeCreatedComment(400, strings.NewReader("private payload"))
+	if err == nil || errors.Is(err, tasks.ErrCommentOutcomeUnknown) || strings.Contains(err.Error(), "private") {
+		t.Fatalf("err=%v", err)
+	}
+}

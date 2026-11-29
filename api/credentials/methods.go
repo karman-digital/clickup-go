@@ -1,6 +1,7 @@
 package credentials
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"net/http"
@@ -29,11 +30,28 @@ func (c *Credentials) SendRequestWithContext(ctx context.Context, method, path s
 		return nil, err
 	}
 	req = req.WithContext(ctx)
+	c.setRequestHeaders(req.Request)
+	return c.client.Do(req)
+}
+
+// SendRequestOnceWithContext sends a write without replaying its body or following redirects.
+func (c *Credentials) SendRequestOnceWithContext(ctx context.Context, method, path string, body []byte) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, method, "https://api.clickup.com/api/v2"+path, bytes.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	req.GetBody = nil
+	c.setRequestHeaders(req)
+	client := *c.client.HTTPClient
+	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	return client.Do(req)
+}
+
+func (c *Credentials) setRequestHeaders(req *http.Request) {
 	if c.apiKey != "" {
 		req.Header.Set("Authorization", c.apiKey)
 	}
 	req.Header.Set("Content-Type", "application/json")
-	return c.client.Do(req)
 }
 
 func (c *Credentials) SendTimeTrackingRequest(method, path string, body []byte, opts ...sharedmodels.GetOptions) (*http.Response, error) {

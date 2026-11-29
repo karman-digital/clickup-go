@@ -46,3 +46,9 @@ type Lists interface {
 	CreateFolderlessListFromTemplate(spaceId string, templateId string, body listmodels.ListCreationBody) (listmodels.List, error)
 	CreateListFromTemplate(folderId string, templateId string, body listmodels.ListCreationBody) (listmodels.List, error)
 }
+
+type TaskComments interface {
+	GetTaskComments(context.Context, string, taskmodels.CommentCursor) ([]taskmodels.Comment, error)
+	GetCommentReplies(context.Context, string) ([]taskmodels.Comment, error)
+	CreateTaskComment(context.Context, string, string, bool) (string, error)
+}

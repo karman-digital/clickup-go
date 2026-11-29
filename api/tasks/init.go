@@ -6,7 +6,6 @@ import (
 )
 
 func NewTasks(creds *credentials.Credentials) *Tasks {
-	return &Tasks{
-		taskdata.NewTaskDataService(creds),
-	}
+	data := taskdata.NewTaskDataService(creds)
+	return &Tasks{Tasks: data, TaskComments: data}
 }
