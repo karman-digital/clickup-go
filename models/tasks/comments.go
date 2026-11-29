@@ -14,6 +14,7 @@ type Comment struct {
 	Date string  `json:"date"`
 	Text *string `json:"comment_text"`
 	User struct {
+		ID       int    `json:"id"`
 		Username string `json:"username"`
 	} `json:"user"`
 	ReplyCount *int `json:"reply_count"`

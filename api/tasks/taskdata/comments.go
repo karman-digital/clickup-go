@@ -96,10 +96,10 @@ func decodeCreatedComment(status int, body io.Reader) (string, error) {
 	switch {
 	case status == http.StatusOK:
 		var response struct {
-			ID string `json:"id"`
+			ID json.Number `json:"id"`
 		}
-		if readCommentJSON(body, &response) && validCommentID(response.ID) {
-			return response.ID, nil
+		if readCommentJSON(body, &response) && validCommentID(response.ID.String()) {
+			return response.ID.String(), nil
 		}
 	case status >= 400 && status < 500 && status != http.StatusRequestTimeout:
 		return "", fmt.Errorf("ClickUp rejected task comment with HTTP %d", status)

@@ -32,10 +32,10 @@ func TestDecodeCommentsDistinguishesEmptyAndIncomplete(t *testing.T) {
 	if err != nil || empty == nil || len(empty) != 0 {
 		t.Fatalf("empty=%v err=%v", empty, err)
 	}
-	body := `{"comments":[{"id":"458","date":"1785506626880","comment_text":"literal <img>","user":{"username":"Reviewer","email":"source@example.com"},"reply_count":2}]}`
+	body := `{"comments":[{"id":"458","date":"1785506626880","comment_text":"literal <img>","user":{"id":49169656,"username":"Reviewer","email":"source@example.com"},"reply_count":2}]}`
 	rows, err := decodeComments(200, strings.NewReader(body))
 	if err != nil || len(rows) != 1 || rows[0].ID != "458" || rows[0].Date != "1785506626880" ||
-		rows[0].Text == nil || *rows[0].Text != "literal <img>" || rows[0].User.Username != "Reviewer" ||
+		rows[0].Text == nil || *rows[0].Text != "literal <img>" || rows[0].User.Username != "Reviewer" || rows[0].User.ID != 49169656 ||
 		rows[0].ReplyCount == nil || *rows[0].ReplyCount != 2 {
 		t.Fatalf("rows=%+v err=%v", rows, err)
 	}
@@ -51,9 +51,16 @@ func TestDecodeCommentsDistinguishesEmptyAndIncomplete(t *testing.T) {
 }
 
 func TestDecodeCreatedCommentRequiresConfirmedIdentity(t *testing.T) {
-	id, err := decodeCreatedComment(200, strings.NewReader(`{"id":"458","hist_id":"123","date":1785506626880}`))
-	if err != nil || id != "458" {
-		t.Fatalf("id=%q err=%v", id, err)
+	for _, body := range []string{`{"id":"1200760000207000","hist_id":"123","date":1785506626880}`, `{"id":1200760000207000}`} {
+		id, err := decodeCreatedComment(http.StatusOK, strings.NewReader(body))
+		if err != nil || id != "1200760000207000" {
+			t.Fatalf("acknowledgment=%s id=%q err=%v", body, id, err)
+		}
+	}
+	for _, body := range []string{`{"id":0}`, `{"id":-1}`, `{"id":1.25}`, `{"id":"3e4"}`} {
+		if _, err := decodeCreatedComment(http.StatusOK, strings.NewReader(body)); !errors.Is(err, tasks.ErrCommentOutcomeUnknown) {
+			t.Fatalf("invalid acknowledgment=%s err=%v", body, err)
+		}
 	}
 	for _, status := range []int{http.StatusOK, http.StatusRequestTimeout, http.StatusBadGateway, http.StatusTemporaryRedirect} {
 		_, err := decodeCreatedComment(status, strings.NewReader(`{"private":"payload"}`))
@@ -61,7 +68,7 @@ func TestDecodeCreatedCommentRequiresConfirmedIdentity(t *testing.T) {
 			t.Fatalf("status=%d err=%v", status, err)
 		}
 	}
-	_, err = decodeCreatedComment(400, strings.NewReader("private payload"))
+	_, err := decodeCreatedComment(400, strings.NewReader("private payload"))
 	if err == nil || errors.Is(err, tasks.ErrCommentOutcomeUnknown) || strings.Contains(err.Error(), "private") {
 		t.Fatalf("err=%v", err)
 	}
