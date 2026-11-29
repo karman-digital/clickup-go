@@ -7,5 +7,5 @@ import (
 
 func NewTasks(creds *credentials.Credentials) *Tasks {
 	data := taskdata.NewTaskDataService(creds)
-	return &Tasks{Tasks: data, TaskComments: data}
+	return &Tasks{Tasks: data, TaskComments: data, ContextTaskReader: data}
 }

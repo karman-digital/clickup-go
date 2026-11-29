@@ -47,6 +47,10 @@ type Lists interface {
 	CreateListFromTemplate(folderId string, templateId string, body listmodels.ListCreationBody) (listmodels.List, error)
 }
 
+type ContextTaskReader interface {
+	GetTaskWithContext(context.Context, string) (taskmodels.TaskGetResponse, error)
+}
+
 type TaskComments interface {
 	GetTaskComments(context.Context, string, taskmodels.CommentCursor) ([]taskmodels.Comment, error)
 	GetCommentReplies(context.Context, string) ([]taskmodels.Comment, error)

@@ -6,6 +6,7 @@ type TasksResponse struct {
 }
 
 type TaskGetResponse struct {
+	Archived            *bool         `json:"archived,omitempty"`
 	ID                  string        `json:"id,omitempty"`
 	CustomID            string        `json:"custom_id,omitempty"`
 	CustomItemID        int           `json:"custom_item_id,omitempty"`
