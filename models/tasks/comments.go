@@ -22,6 +22,9 @@ type Comment struct {
 }
 
 type CommentFragment struct {
+	Attributes struct {
+		Link string `json:"link"`
+	} `json:"attributes"`
 	Type string `json:"type"`
 	User struct {
 		ID int `json:"id"`

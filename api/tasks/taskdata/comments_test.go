@@ -91,3 +91,10 @@ func TestCommentReplyPath(t *testing.T) {
 		t.Fatal("accepted invalid parent path")
 	}
 }
+
+func TestCommentLinkKeepsDestination(t *testing.T) {
+	rows, err := decodeComments(200, strings.NewReader(`{"comments":[{"comment_text":"Recording","comment":[{"text":"Recording","attributes":{"link":"https://drive.google.com/file/d/abc/view"}}]}]}`))
+	if err != nil || rows[0].Fragments[0].Attributes.Link != "https://drive.google.com/file/d/abc/view" {
+		t.Fatalf("link lost: %v", err)
+	}
+}
