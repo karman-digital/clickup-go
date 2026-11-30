@@ -73,3 +73,21 @@ func TestDecodeCreatedCommentRequiresConfirmedIdentity(t *testing.T) {
 		t.Fatalf("err=%v", err)
 	}
 }
+
+func TestCommentMentionsUseStructuredTags(t *testing.T) {
+	rows, err := decodeComments(200, strings.NewReader(`{"comments":[{"comment_text":"@CF Bot","comment":[{"text":"@CF Bot"},{"type":"tag","user":{"id":49169656}}]}]}`))
+	if err != nil || len(rows) != 1 || len(rows[0].Fragments) != 2 || rows[0].Fragments[0].Type == "tag" ||
+		rows[0].Fragments[1].Type != "tag" || rows[0].Fragments[1].User.ID != 49169656 {
+		t.Fatalf("rows=%+v err=%v", rows, err)
+	}
+}
+
+func TestCommentReplyPath(t *testing.T) {
+	path, err := commentReplyPath("1200760000207398")
+	if err != nil || path != "/comment/1200760000207398/reply" {
+		t.Fatalf("path=%q err=%v", path, err)
+	}
+	if _, err := commentReplyPath("458/../459"); err == nil {
+		t.Fatal("accepted invalid parent path")
+	}
+}

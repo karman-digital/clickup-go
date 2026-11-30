@@ -55,4 +55,5 @@ type TaskComments interface {
 	GetTaskComments(context.Context, string, taskmodels.CommentCursor) ([]taskmodels.Comment, error)
 	GetCommentReplies(context.Context, string) ([]taskmodels.Comment, error)
 	CreateTaskComment(context.Context, string, string, bool) (string, error)
+	CreateCommentReply(context.Context, string, string, bool) (string, error)
 }

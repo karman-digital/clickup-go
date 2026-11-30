@@ -17,5 +17,13 @@ type Comment struct {
 		ID       int    `json:"id"`
 		Username string `json:"username"`
 	} `json:"user"`
-	ReplyCount *int `json:"reply_count"`
+	ReplyCount *int              `json:"reply_count"`
+	Fragments  []CommentFragment `json:"comment"`
+}
+
+type CommentFragment struct {
+	Type string `json:"type"`
+	User struct {
+		ID int `json:"id"`
+	} `json:"user"`
 }

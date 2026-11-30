@@ -44,10 +44,18 @@ func (t *TaskDataService) GetTaskComments(ctx context.Context, taskID string, cu
 }
 
 func (t *TaskDataService) GetCommentReplies(ctx context.Context, commentID string) ([]taskmodels.Comment, error) {
-	if !validCommentID(commentID) {
-		return nil, fmt.Errorf("valid ClickUp parent comment ID required")
+	path, err := commentReplyPath(commentID)
+	if err != nil {
+		return nil, err
 	}
-	return t.getComments(ctx, "/comment/"+commentID+"/reply")
+	return t.getComments(ctx, path)
+}
+
+func commentReplyPath(commentID string) (string, error) {
+	if !validCommentID(commentID) {
+		return "", fmt.Errorf("valid ClickUp parent comment ID required")
+	}
+	return "/comment/" + commentID + "/reply", nil
 }
 
 func (t *TaskDataService) getComments(ctx context.Context, path string) ([]taskmodels.Comment, error) {
@@ -77,12 +85,24 @@ func (t *TaskDataService) CreateTaskComment(ctx context.Context, taskID, text st
 	if err != nil {
 		return "", err
 	}
+	return t.createComment(ctx, path, text, notifyAll)
+}
+
+func (t *TaskDataService) CreateCommentReply(ctx context.Context, commentID, text string, notifyAll bool) (string, error) {
+	path, err := commentReplyPath(commentID)
+	if err != nil {
+		return "", err
+	}
+	return t.createComment(ctx, path, text, notifyAll)
+}
+
+func (t *TaskDataService) createComment(ctx context.Context, path, text string, notifyAll bool) (string, error) {
 	body, err := json.Marshal(struct {
 		Text      string `json:"comment_text"`
 		NotifyAll bool   `json:"notify_all"`
 	}{Text: text, NotifyAll: notifyAll})
 	if err != nil {
-		return "", fmt.Errorf("encode ClickUp task comment: %w", err)
+		return "", fmt.Errorf("encode ClickUp comment: %w", err)
 	}
 	response, err := t.SendRequestOnceWithContext(ctx, http.MethodPost, path, body)
 	if err != nil {
@@ -102,7 +122,7 @@ func decodeCreatedComment(status int, body io.Reader) (string, error) {
 			return response.ID.String(), nil
 		}
 	case status >= 400 && status < 500 && status != http.StatusRequestTimeout:
-		return "", fmt.Errorf("ClickUp rejected task comment with HTTP %d", status)
+		return "", fmt.Errorf("ClickUp rejected comment with HTTP %d", status)
 	}
 	return "", taskmodels.ErrCommentOutcomeUnknown
 }
