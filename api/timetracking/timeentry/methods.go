@@ -52,6 +52,9 @@ func (t *TimeEntryService) GetTimeEntries(ctx context.Context, query timetrackin
 	if err := json.Unmarshal(body, &entries); err != nil {
 		return timetrackingmodels.TimeEntriesResponse{}, err
 	}
+	if entries.Data == nil {
+		return timetrackingmodels.TimeEntriesResponse{}, fmt.Errorf("ClickUp time entries response requires a data array")
+	}
 	return entries, nil
 }
 

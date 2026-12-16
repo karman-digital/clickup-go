@@ -65,6 +65,32 @@ func TestGetTimeEntriesBuildsBoundedWorkspaceQueryAndDecodesLocations(t *testing
 	}
 }
 
+func TestGetTimeEntriesRequiresDataArray(t *testing.T) {
+	for _, test := range []struct {
+		name    string
+		body    string
+		wantErr bool
+	}{
+		{"empty body", "", true},
+		{"null body", "null", true},
+		{"missing data", `{}`, true},
+		{"null data", `{"data":null}`, true},
+		{"object data", `{"data":{}}`, true},
+		{"empty array", `{"data":[]}`, false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			requester := &recordingTimeEntryRequester{status: http.StatusOK, body: test.body}
+			entries, err := newTimeEntryService(requester).GetTimeEntries(context.Background(), timetrackingmodels.TimeEntryQuery{})
+			if (err != nil) != test.wantErr {
+				t.Fatalf("GetTimeEntries() error = %v, want error = %t", err, test.wantErr)
+			}
+			if !test.wantErr && (entries.Data == nil || len(entries.Data) != 0) {
+				t.Fatalf("GetTimeEntries() data = %#v, want empty array", entries.Data)
+			}
+		})
+	}
+}
+
 func TestGetTimeEntryReturnsResourceNotFound(t *testing.T) {
 	requester := &recordingTimeEntryRequester{status: http.StatusNotFound, body: `{"err":"not found"}`}
 	service := newTimeEntryService(requester)
